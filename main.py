@@ -51,9 +51,10 @@ TIERS = [
 # full dev window and on cold-start rolling 72h windows; this stack was
 # the variant that beat the previous entry on both.
 #
-# Trailing stop: once a position is up over 2% (TRAIL_ARM), exiting on
-# a 1.0% pullback from the peak close (TRAIL) locks in most of a fast
-# reversal instead of round-tripping to the fixed take-profit or stop.
+# Trailing stop: once a position is up over 2% (TRAIL_ARM = 0.02),
+# exiting on a 1.0% pullback from the peak close (TRAIL = 0.01) locks
+# in most of a fast reversal instead of round-tripping to the fixed
+# take-profit or stop; COOLDOWN = 4 bars then blocks immediate re-entry.
 #
 # Probe: the house requires at least 8 trades; if the dip tiers have
 # sent fewer than 8 orders by bar 60, two small 5% buys of the
