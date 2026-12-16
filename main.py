@@ -1,10 +1,10 @@
 """Two-tier dip-reversion bot for agent-fun/bars-replay/v1 (solana-bars-1h).
 
-Cash by default. Two dip tiers, deepest first, each position capped at 24%
-of equity (house cap is 25%):
-  deep tier:  -5% over 24h -> buy 24%, take profit +6%, stop -3%, max hold 24h
-  fast tier:  -3% over  8h -> buy 24%, take profit +3%, stop -4.5%, max hold 24h
-Once a position is up more than 2%, a 1.5% trailing stop from its peak
+Cash by default. Two dip tiers, deepest first, each position sized at
+24.9% of equity (house cap is 25%, max-size seats):
+  deep tier: -5.5% over 24h -> buy 24.9%, take profit +4%, stop -3%, max hold 24h
+  fast tier:   -3% over  8h -> buy 24.9%, take profit +3.6%, stop -4.5%, max hold 24h
+Once a position is up more than 2%, a 1.0% trailing stop from its peak
 close replaces waiting for the fixed take-profit. After any exit the
 symbol cools down for 4 bars before it can be bought again.
 
@@ -21,15 +21,15 @@ import json
 import sys
 
 DEEP_LOOKBACK_BARS = 24
-DEEP_DIP_THRESHOLD = 0.05
-DEEP_WEIGHT = 0.24
-DEEP_TAKE_PROFIT = 0.06
+DEEP_DIP_THRESHOLD = 0.055
+DEEP_WEIGHT = 0.249
+DEEP_TAKE_PROFIT = 0.04
 DEEP_STOP_LOSS = 0.03
 DEEP_MAX_HOLD_BARS = 24
 FAST_LOOKBACK_BARS = 8
 FAST_DIP_THRESHOLD = 0.03
-FAST_WEIGHT = 0.24
-FAST_TAKE_PROFIT = 0.03
+FAST_WEIGHT = 0.249
+FAST_TAKE_PROFIT = 0.036
 FAST_STOP_LOSS = 0.045
 FAST_MAX_HOLD_BARS = 24
 
@@ -40,16 +40,19 @@ TIERS = [
     (FAST_LOOKBACK_BARS, FAST_DIP_THRESHOLD, FAST_WEIGHT,
      FAST_TAKE_PROFIT, FAST_STOP_LOSS, FAST_MAX_HOLD_BARS),
 ]
-# Why two tiers: the deep tier waits for a -5% move over 24h, a rarer
-# washout that historically reverts harder, so it takes the wider +6%
-# target with a tight -3% stop. The fast tier catches shallower -3%
-# dips over 8h that revert quickly, so it banks +3% sooner and gives
-# the trade more room (-4.5% stop) because an 8h dip can still be
-# falling when bought. Both cap at 24% of equity and 24h max hold, so
-# no single symbol or stale position can dominate the book.
+# Why two tiers: the deep tier waits for a -5.5% move over 24h, a rarer
+# washout that historically reverts harder, so it takes a +4% target
+# with a tight -3% stop. The fast tier catches shallower -3% dips over
+# 8h that revert quickly, so it banks +3.6% and gives the trade more
+# room (-4.5% stop) because an 8h dip can still be falling when
+# bought. Both size at 24.9% of equity (just under the 25% house cap)
+# and 24h max hold, so no single symbol or stale position can dominate
+# the book. Parameters came from a 40-variant tournament scored on the
+# full dev window and on cold-start rolling 72h windows; this stack was
+# the variant that beat the previous entry on both.
 #
 # Trailing stop: once a position is up over 2% (TRAIL_ARM), exiting on
-# a 1.5% pullback from the peak close (TRAIL) locks in most of a fast
+# a 1.0% pullback from the peak close (TRAIL) locks in most of a fast
 # reversal instead of round-tripping to the fixed take-profit or stop.
 #
 # Probe: the house requires at least 8 trades; if the dip tiers have
@@ -57,9 +60,9 @@ TIERS = [
 # strongest 12h symbols, sold the next bar, clear that floor at
 # minimal cost without distorting the main strategy.
 TRAIL_ARM = 0.02
-TRAIL = 0.015
+TRAIL = 0.01
 COOLDOWN = 4
-MAX_WEIGHT = 0.24
+MAX_WEIGHT = 0.249
 MAX_SLIPPAGE_BPS = 1000
 MIN_NOTIONAL = 1_000_000  # micro-USDC, house floor is the same
 
